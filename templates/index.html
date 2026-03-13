@@ -5,7 +5,9 @@
     <title>Restaurant Data Search</title>
     <style>
         body { font-family: 'Segoe UI', sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; color: #333; }
-        .container { max-width: 1200px; margin: 0 auto; } /* Increased width for two columns */
+        
+        /* Adjusted width to ensure everything fits comfortably with larger galleries */
+        .container { max-width: 1850px; margin: 0 auto; } 
         
         /* Search Box Styles */
         .search-section { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; margin-bottom: 20px; }
@@ -15,31 +17,63 @@
         /* Layout Wrapper */
         .main-content { display: flex; gap: 20px; align-items: flex-start; }
         
-        /* Result Card Styles (Left Side) */
-        .result-card { max-width: 780px; width: 100%; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex: 2; }
+        /* Result Card Styles */
+        .result-card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex: 3; min-width: 850px; }
         
+        /* --- REVIEW HIGHLIGHTS STYLES --- */
+        .review-slider { 
+            display: flex; 
+            overflow-x: auto; 
+            gap: 15px; 
+            padding: 10px 0; 
+            margin: 20px 0;
+            scrollbar-width: thin;
+        }
+        .review-card { 
+            min-width: 300px; 
+            max-width: 300px; 
+            background: #f1f3f4; 
+            padding: 15px; 
+            border-radius: 12px; 
+            border-left: 4px solid #1a73e8;
+        }
+        .review-user { font-weight: bold; color: #1a73e8; margin-bottom: 5px; display: block; }
+        .review-rating { color: #f4b400; font-size: 14px; margin-bottom: 8px; display: block; }
+        .review-text { font-size: 13.5px; line-height: 1.4; color: #555; height: 60px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
         
-        /* Image Sidebar (Right Side) */
+        /* Sidebar Column */
+        .sidebar-column { display: flex; gap: 20px; flex: 1.8; position: sticky; top: 20px; height: 85vh; }
+
+        /* Shared Sidebar Styles - INCREASED min-width */
         .image-sidebar { 
             flex: 1; 
+            min-width: 320px; /* Increased from 280px to make them wider */
             background: white; 
             padding: 20px; 
             border-radius: 10px; 
             box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
-            max-height: 80vh; 
             overflow-y: auto; 
-            position: sticky;
-            top: 20px;
+            height: 100%;
         }
         .sidebar-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #1a73e8; border-bottom: 2px solid #e8f0fe; padding-bottom: 5px; }
-        .sidebar-img { width: 100%; border-radius: 8px; margin-bottom: 15px; transition: transform 0.2s; cursor: pointer; }
+        .sidebar-img { width: 100%; border-radius: 8px; margin-bottom: 15px; transition: transform 0.2s; cursor: pointer; height: 260px; object-fit: cover; }
         .sidebar-img:hover { transform: scale(1.03); }
 
         .json-viewer { background: #282c34; color: #abb2bf; padding: 20px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; font-family: 'Consolas', monospace; font-size: 14px; border-left: 5px solid #61dafb; margin-top: 15px; }
         
         .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; padding-bottom: 10px; }
         .badge { background: #e8f0fe; color: #1967d2; padding: 4px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; }
-        .main-img { max-width: 760px; border-radius: 8px; margin: 15px 0; max-height: 400px; object-fit: cover; width: 100%; }
+        
+        /* MAIN IMAGE FIX: Increased max-height and center alignment to prevent "zoom out" look */
+        .main-img { 
+            max-width: 100%; 
+            border-radius: 8px; 
+            margin: 15px 0; 
+            max-height: 600px; /* Increased height so it fills the space better */
+            object-fit: cover; 
+            object-position: center; /* Ensures the subject of the photo stays centered */
+            width: 100%; 
+        }
     </style>
 </head>
 <body>
@@ -56,6 +90,7 @@
 
     {% if restaurant %}
     <div class="main-content">
+        
         <div class="result-card">
             <div class="header">
                 <h2>{{ restaurant.restaurant_name }}</h2>
@@ -63,18 +98,43 @@
             </div>
             
             <p>⭐ Rating: <strong>{{ restaurant.avg_rating }}</strong> | 📍 {{ restaurant.address.locality }}</p>
-            <img src="{{ restaurant.images[0] }}" class="main-img" alt="Primary Image">
+            <img src="{{ restaurant.images[0] }}" id="featured_image" class="main-img" alt="Primary Image">
+
+            <h3 style="margin-top: 25px; color: #1a73e8;"> Customer Reviews</h3>
+            <div class="review-slider">
+                {% for review in restaurant.user_reviews %}
+                <div class="review-card">
+                    <span class="review-user">@{{ review.username }}</span>
+                    <span class="review-rating">
+                        {% for i in range(review.rating|int) %}⭐{% endfor %}
+                    </span>
+                    <p class="review-text">"{{ review.body }}"</p>
+                </div>
+                {% endfor %}
+            </div>
 
             <h3 style="margin-top: 30px; color: #5f6368;"> FULL EXTRACTED JSON DATA</h3>
             <div class="json-viewer">{{ raw_json }}</div>
         </div>
 
-        <div class="image-sidebar">
-            <div class="sidebar-title"> Restaurant Gallery</div>
-            {% for img_url in restaurant.images %}
-                <img src="{{ img_url }}" class="sidebar-img" alt="Gallery Image">
-            {% endfor %}
+        <div class="sidebar-column">
+            <div class="image-sidebar">
+                <div class="sidebar-title"> Restaurant Gallery</div>
+                {% for img_url in restaurant.images %}
+                    <img src="{{ img_url }}" class="sidebar-img" onclick="changeImage(this.src)" alt="Gallery Image">
+                {% endfor %}
+            </div>
+
+            <div class="image-sidebar">
+                <div class="sidebar-title"> Review Gallery</div>
+                {% for review in restaurant.user_reviews %}
+                    {% for photo_url in review.photos %}
+                        <img src="{{ photo_url }}" class="sidebar-img" onclick="changeImage(this.src)" alt="Review Photo">
+                    {% endfor %}
+                {% endfor %}
+            </div>
         </div>
+
     </div>
     {% elif query %}
     <div style="text-align: center; color: #d93025;">
@@ -84,6 +144,10 @@
 </div>
 
 <script>
+    function changeImage(src) {
+        document.getElementById('featured_image').src = src;
+    }
+
     const input = document.getElementById('search_input');
     const datalist = document.getElementById('rest_list');
 
