@@ -7,7 +7,7 @@ app = Flask(__name__)
 # Load the data into memory
 def load_data():
     restaurants = []
-    file_path = 'final_updated.jsonl'
+    file_path = 'final_master.jsonl'
     if os.path.exists(file_path):
         with open(file_path, 'r', encoding='utf-8') as f:
             for line in f:
